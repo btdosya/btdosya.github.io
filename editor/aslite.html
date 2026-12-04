@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Android Studio Web Lite - Eğitim Prototipi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* Android Studio New UI & Darcula Renk Paleti ve Özel Stiller */
+        :root {
+            --bg-main: #1E1F22;
+            --bg-panel: #2B2D30;
+            --bg-elevated: #393B40;
+            --border-color: #3F4147;
+            --android-green: #3DDC84;
+            --ide-blue: #3574F0;
+            --text-primary: #DFE1E5;
+            --text-secondary: #868A91;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-ligatures: none;
+        }
+
+        /* Kod Editörü Katmanlı Yapı (Syntax Highlight + Textarea Sync) */
+        .editor-container {
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+            background-color: #1E1F22;
+        }
+
+        .code-layer {
+            position: absolute;
+            top: 0;
+            left: 3.25rem;
+            right: 0;
+            bottom: 0;
+            padding: 1rem;
+            margin: 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13.5px;
+            line-height: 1.6;
+            tab-size: 4;
+            white-space: pre;
+            overflow: auto;
+            border: none;
+            outline: none;
+            resize: none;
+        }
+
+        #code-textarea {
+            color: transparent;
+            background: transparent;
+            caret-color: #3DDC84;
+            z-index: 2;
+        }
+
+        #code-textarea::selection {
+            background: rgba(53, 116, 240, 0.35);
+            color: transparent;
+        }
+
+        #code-highlight {
+            color: #DFE1E5;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .line-numbers {
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            width: 3.25rem;
+            padding: 1rem 0.5rem;
+            background-color: #232428;
+            border-right: 1px solid #323438;
+            color: #5A5D63;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13.5px;
+            line-height: 1.6;
+            text-align: right;
+            user-select: none;
+            overflow: hidden;
+            z-index: 3;
+        }
+
+        /* Özel Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1E1F22;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3F4147;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52555D;
+        }
+
+        /* Android Toast Animasyonu */
+        @keyframes toastFadeIn {
+            from { opacity: 0; transform: translate(-50%, 12px) scale(0.95); }
+            to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+        }
+        .android-toast {
+            animation: toastFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Telefon Ekranı Material Design Ripple/Click Efekti */
+        .android-btn {
+            transition: transform 0.08s ease, filter 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .android-btn:active {
+            transform: scale(0.97);
+            filter: brightness(0.92);
+        }
+
+        .android-input:focus {
+            border-bottom-color: #6200EE !important;
+            border-bottom-width: 2px !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+    <!-- ÜST ARAÇ ÇUBUĞU (TOP TOOLBAR) -->
+    <header class="bg-[#2B2D30] border-b border-[#3F4147] px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+        <!-- Sol: Logo ve Başlık -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-[#1E1F22] border border-[#3F4147] flex items-center justify-center shadow-inner">
+                <!-- Android Robot SVG -->
+                <svg class="w-5 h-5 text-[#3DDC84]" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85a.637.637 0 0 0-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67a.643.643 0 0 0-.87-.2c-.28.18-.37.54-.22.83L6.4 9.48A10.81 10.81 0 0 0 1 18h22a10.81 10.81 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 7 15.25zm10 0a1.25 1.25 0 1 1 1.25-1.25A1.25 1.25 0 0 1 17 15.25z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <span class="font-bold text-sm tracking-tight text-white">Android Studio</span>
+                    <span class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#3DDC84]/15 text-[#3DDC84] border border-[#3DDC84]/30">WEB LITE</span>
+                </div>
+                <p class="text-[11px] text-[#868A91] hidden sm:block">Mobil Uygulamalar Dersi • Kurulumsuz XML & Java Laboratuvarı</p>
+            </div>
+        </div>
+
+        <!-- Orta: Hazır Ders Örnekleri Seçici -->
+        <div class="flex items-center gap-2 flex-wrap">
+            <label for="sample-selector" class="text-xs text-[#868A91] hidden md:inline">Ders Örneği:</label>
+            <div class="relative">
+                <select id="sample-selector" onchange="loadSampleProject(this.value)"
+                    class="bg-[#1E1F22] hover:bg-[#25262A] text-xs text-[#DFE1E5] border border-[#3F4147] rounded-lg px-3 py-1.5 pr-8 focus:outline-none focus:border-[#3574F0] cursor-pointer transition">
+                    <option value="counter">1. Sayaç Uygulaması (Button & OnClickListener)</option>
+                    <option value="greeting">2. Selamlama Formu (EditText & Toast)</option>
+                    <option value="grades">3. Not Hesaplama (If/Else & Renk Değişimi)</option>
+                </select>
+            </div>
+
+            <!-- Hızlı Bileşen Ekle Menüsü -->
+            <div class="relative" id="quick-insert-wrapper">
+                <button onclick="toggleQuickInsert()"
+                    class="bg-[#393B40] hover:bg-[#45484E] text-xs text-[#DFE1E5] border border-[#4E5157] rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 transition">
+                    <svg class="w-3.5 h-3.5 text-[#3574F0]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Bileşen Ekle</span>
+                </button>
+                <div id="quick-insert-menu" class="hidden absolute right-0 mt-1.5 w-56 bg-[#2B2D30] border border-[#4E5157] rounded-lg shadow-xl py-1 z-50">
+                    <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#868A91]">XML Arayüzüne Ekle</div>
+                    <button onclick="insertWidget('TextView')" class="w-full text-left px-3 py-1.5 text-xs hover:bg-[#3574F0] hover:text-white flex items-center justify-between">
+                        <span>TextView (Metin)</span>
+                        <span class="text-[10px] opacity-70">&lt;TextView&gt;</span>
+                    </button>
+                    <button onclick="insertWidget('Button')" class="w-full text-left px-3 py-1.5 text-xs hover:bg-[#3574F0] hover:text-white flex items-center justify-between">
+                        <span>Button (Buton)</span>
+                        <span class="text-[10px] opacity-70">&lt;Button&gt;</span>
+                    </button>
+                    <button onclick="insertWidget('EditText')" class="w-full text-left px-3 py-1.5 text-xs hover:bg-[#3574F0] hover:text-white flex items-center justify-between">
+                        <span>EditText (Metin Kutusu)</span>
+                        <span class="text-[10px] opacity-70">&lt;EditText&gt;</span>
+                    </button>
+                    <button onclick="insertWidget('CheckBox')" class="w-full text-left px-3 py-1.5 text-xs hover:bg-[#3574F0] hover:text-white flex items-center justify-between">
+                        <span>CheckBox (Onay Kutusu)</span>
+                        <span class="text-[10px] opacity-70">&lt;CheckBox&gt;</span>
+                    </button>
+                    <div class="border-t border-[#3F4147] my-1"></div>
+                    <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[#868A91]">Java Koduna Ekle</div>
+                    <button onclick="insertJavaSnippet('toast')" class="w-full text-left px-3 py-1.5 text-xs hover:bg-[#3574F0] hover:text-white">
+                        Toast Mesajı Göster
+                    </button>
+                    <button onclick="insertJavaSnippet('click')" class="w-full text-left px-3 py-1.5 text-xs hover:bg-[#3574F0] hover:text-white">
+                        setOnClickListener Bloğu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sağ: Çalıştır ve Sıfırla Butonları -->
+        <div class="flex items-center gap-2">
+            <button onclick="resetCurrentSample()" title="Mevcut örneği başlangıç haline döndür"
+                class="bg-[#393B40] hover:bg-[#464950] text-[#DFE1E5] text-xs font-medium px-3 py-1.5 rounded-lg border border-[#4E5157] flex items-center gap-1.5 transition">
+                <svg class="w-3.5 h-3.5 text-[#868A91]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span class="hidden sm:inline">Kodu Sıfırla</span>
+            </button>
+
+            <button onclick="runProject(true)" title="Uygulamayı Derle ve Emülatörde Çalıştır (Ctrl+Enter)"
+                class="bg-[#2E8B57] hover:bg-[#36A165] active:bg-[#267347] text-white text-xs font-semibold px-4 py-1.5 rounded-lg shadow-md shadow-[#3DDC84]/10 flex items-center gap-1.5 transition cursor-pointer">
+                <svg class="w-4 h-4 text-[#3DDC84]" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M8 5v14l11-7z"/>
+                </svg>
+                <span>Çalıştır (Run)</span>
+                <span class="hidden lg:inline text-[10px] bg-black/25 px-1.5 py-0.5 rounded text-emerald-100 font-normal">Ctrl+Enter</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ANA ÇALIŞMA ALANI (3 PANELLİ IDE YAPISI) -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- 1. SOL PANEL: PROJE GEZGİNİ & BİLEŞEN PALETİ -->
+        <aside class="w-full lg:w-64 bg-[#2B2D30] border-b lg:border-b-0 lg:border-r border-[#3F4147] flex flex-col shrink-0">
+            <!-- Proje Dosya Ağacı -->
+            <div class="p-3 border-b border-[#3F4147]">
+                <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#868A91] mb-2">
+                    <span>Proje Dosyaları (Android)</span>
+                    <span class="text-[10px] text-[#3DDC84]">app</span>
+                </div>
+
+                <div class="space-y-1 text-xs">
+                    <div class="flex items-center gap-1.5 text-[#868A91] px-1.5 py-1">
+                        <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z"/></svg>
+                        <span>app / src / main</span>
+                    </div>
+
+                    <!-- Java Dosyası -->
+                    <button onclick="switchTab('java')" id="tree-btn-java"
+                        class="w-full flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-md text-left transition bg-[#3574F0]/20 text-white border border-[#3574F0]/40">
+                        <span class="w-4 h-4 rounded bg-orange-500/20 text-orange-400 font-bold text-[10px] flex items-center justify-center">J</span>
+                        <span class="truncate font-medium">MainActivity.java</span>
+                    </button>
+
+                    <!-- XML Dosyası -->
+                    <button onclick="switchTab('xml')" id="tree-btn-xml"
+                        class="w-full flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-md text-left transition text-[#DFE1E5] hover:bg-[#393B40]">
+                        <span class="w-4 h-4 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[10px] flex items-center justify-center">&lt;&gt;</span>
+                        <span class="truncate font-medium">activity_main.xml</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bileşen Paleti (Tıkla Ekle) -->
+            <div class="p-3 flex-1 overflow-y-auto hidden lg:block">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-[#868A91] mb-1">Bileşen Paleti (Palette)</div>
+                <p class="text-[11px] text-[#868A91] mb-3 leading-relaxed">Arayüze eklemek için bir bileşene tıklayın:</p>
+
+                <div class="grid grid-cols-1 gap-1.5">
+                    <button onclick="insertWidget('TextView')" class="flex items-center gap-2.5 p-2 rounded-lg bg-[#1E1F22] hover:bg-[#393B40] border border-[#3F4147] text-left transition group">
+                        <div class="w-7 h-7 rounded bg-blue-500/15 text-blue-400 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition">Aa</div>
+                        <div>
+                            <div class="text-xs font-medium text-[#DFE1E5]">TextView</div>
+                            <div class="text-[10px] text-[#868A91]">Ekranda metin gösterir</div>
+                        </div>
+                    </button>
+
+                    <button onclick="insertWidget('Button')" class="flex items-center gap-2.5 p-2 rounded-lg bg-[#1E1F22] hover:bg-[#393B40] border border-[#3F4147] text-left transition group">
+                        <div class="w-7 h-7 rounded bg-emerald-500/15 text-emerald-400 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition">OK</div>
+                        <div>
+                            <div class="text-xs font-medium text-[#DFE1E5]">Button</div>
+                            <div class="text-[10px] text-[#868A91]">Tıklanabilir eylem butonu</div>
+                        </div>
+                    </button>
+
+                    <button onclick="insertWidget('EditText')" class="flex items-center gap-2.5 p-2 rounded-lg bg-[#1E1F22] hover:bg-[#393B40] border border-[#3F4147] text-left transition group">
+                        <div class="w-7 h-7 rounded bg-purple-500/15 text-purple-400 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition">I_</div>
+                        <div>
+                            <div class="text-xs font-medium text-[#DFE1E5]">EditText</div>
+                            <div class="text-[10px] text-[#868A91]">Kullanıcıdan veri girişi</div>
+                        </div>
+                    </button>
+
+                    <button onclick="insertWidget('CheckBox')" class="flex items-center gap-2.5 p-2 rounded-lg bg-[#1E1F22] hover:bg-[#393B40] border border-[#3F4147] text-left transition group">
+                        <div class="w-7 h-7 rounded bg-amber-500/15 text-amber-400 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition">☑</div>
+                        <div>
+                            <div class="text-xs font-medium text-[#DFE1E5]">CheckBox</div>
+                            <div class="text-[10px] text-[#868A91]">Seçim / onay kutusu</div>
+                        </div>
+                    </button>
+
+                    <button onclick="insertWidget('LinearLayout')" class="flex items-center gap-2.5 p-2 rounded-lg bg-[#1E1F22] hover:bg-[#393B40] border border-[#3F4147] text-left transition group">
+                        <div class="w-7 h-7 rounded bg-cyan-500/15 text-cyan-400 flex items-center justify-center font-bold text-xs group-hover:scale-105 transition">◫</div>
+                        <div>
+                            <div class="text-xs font-medium text-[#DFE1E5]">LinearLayout (Yatay)</div>
+                            <div class="text-[10px] text-[#868A91]">Yan yana dizilim kutusu</div>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- Öğrenci İpucu Kartı -->
+                <div class="mt-4 p-2.5 rounded-lg bg-[#3574F0]/10 border border-[#3574F0]/30 text-[11px] text-[#B8CEF8]">
+                    <div class="font-semibold text-white mb-1 flex items-center gap-1">
+                        <span>💡</span> Hızlı İpucu
+                    </div>
+                    XML'de verdiğiniz <code class="bg-black/30 px-1 rounded text-[#3DDC84]">android:id="@+id/ad"</code> değerini Java'da <code class="bg-black/30 px-1 rounded text-amber-300">findViewById(R.id.ad)</code> ile bağlayabilirsiniz.
+                </div>
+            </div>
+        </aside>
+
+        <!-- 2. ORTA PANEL: SEKMELİ KOD EDİTÖRÜ & LOGCAT -->
+        <section class="flex-1 flex flex-col min-w-0 bg-[#1E1F22] min-h-[420px]">
+            <!-- Editör Sekmeleri -->
+            <div class="bg-[#2B2D30] border-b border-[#3F4147] flex items-center justify-between px-2">
+                <div class="flex items-center">
+                    <button onclick="switchTab('xml')" id="tab-xml"
+                        class="px-4 py-2.5 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-[#868A91] hover:text-white transition">
+                        <span class="text-emerald-400 font-bold">&lt;&gt;</span>
+                        <span>activity_main.xml</span>
+                    </button>
+                    <button onclick="switchTab('java')" id="tab-java"
+                        class="px-4 py-2.5 text-xs font-medium flex items-center gap-2 border-b-2 border-[#3574F0] text-white bg-[#1E1F22] transition">
+                        <span class="text-orange-400 font-bold">J</span>
+                        <span>MainActivity.java</span>
+                    </button>
+                </div>
+                <div id="file-path-hint" class="hidden sm:block text-[11px] text-[#868A91] pr-2 font-mono-code">
+                    app/src/main/java/com/okul/uygulama/MainActivity.java
+                </div>
+            </div>
+
+            <!-- Kod Editörü Alanı -->
+            <div class="editor-container" id="editor-wrapper">
+                <div class="line-numbers" id="line-numbers">1</div>
+                <pre id="code-highlight" class="code-layer" aria-hidden="true"></pre>
+                <textarea id="code-textarea" class="code-layer" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+            </div>
+
+            <!-- Editör Durum ve Anlık Sözdizimi Kontrol Çubuğu -->
+            <div id="syntax-status-bar" class="bg-[#26282C] border-t border-[#3F4147] px-3 py-1.5 flex items-center justify-between text-[11px]">
+                <div class="flex items-center gap-2" id="syntax-indicator">
+                    <span class="w-2 h-2 rounded-full bg-[#3DDC84]"></span>
+                    <span class="text-[#DFE1E5]">Sözdizimi hazır • XML değişiklikleri önizlemeye anında yansır</span>
+                </div>
+                <div class="text-[#868A91] font-mono-code" id="cursor-pos">Satır 1, Sütun 1</div>
+            </div>
+
+            <!-- Alt Panel: Logcat / Build Konsolu -->
+            <div class="bg-[#232428] border-t border-[#3F4147] flex flex-col">
+                <div class="px-3 py-1.5 bg-[#2B2D30] border-b border-[#3F4147] flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold text-[#DFE1E5]">Logcat & Derleme Çıktısı</span>
+                        <span id="build-badge" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">BUILD BAŞARILI</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearLogs()" class="text-[11px] text-[#868A91] hover:text-white px-2 py-0.5 rounded hover:bg-[#393B40]">Temizle</button>
+                        <button onclick="toggleConsole()" id="console-toggle-btn" class="text-[11px] text-[#868A91] hover:text-white px-2 py-0.5 rounded hover:bg-[#393B40]">Küçült</button>
+                    </div>
+                </div>
+                <div id="logcat-output" class="h-28 overflow-y-auto p-2.5 font-mono-code text-[11.5px] space-y-1 select-text">
+                    <!-- Log mesajları buraya eklenecek -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. SAĞ PANEL: CANLI ANDROID TELEFON EMÜLATÖRÜ -->
+        <aside class="w-full lg:w-[370px] xl:w-[400px] bg-[#191A1D] border-t lg:border-t-0 lg:border-l border-[#3F4147] p-4 flex flex-col items-center justify-center shrink-0">
+            <!-- Emülatör Üst Bilgisi -->
+            <div class="w-full max-w-[320px] flex items-center justify-between mb-2.5 px-1">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-[#3DDC84] animate-pulse"></span>
+                    <span class="text-xs font-medium text-[#DFE1E5]">Pixel 7 Pro (API 34)</span>
+                </div>
+                <span id="emulator-mode-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-[#3574F0]/20 text-[#8AB4F8] border border-[#3574F0]/30">
+                    Canlı Önizleme Aktif
+                </span>
+            </div>
+
+            <!-- Akıllı Telefon Çerçevesi -->
+            <div class="relative w-full max-w-[315px] h-[590px] bg-[#0F1012] rounded-[38px] p-[11px] shadow-2xl border-[3px] border-[#383A40] flex flex-col">
+                <!-- Ses ve Güç Tuşları (Dekoratif) -->
+                <div class="hidden sm:block absolute -right-[6px] top-28 w-[3px] h-10 bg-[#4A4D55] rounded-r"></div>
+                <div class="hidden sm:block absolute -right-[6px] top-44 w-[3px] h-16 bg-[#4A4D55] rounded-r"></div>
+
+                <!-- Telefon İç Ekranı -->
+                <div class="w-full h-full bg-white rounded-[28px] overflow-hidden flex flex-col relative shadow-inner">
+
+                    <!-- Android Durum Çubuğu (Status Bar) -->
+                    <div class="bg-[#4F00C1] text-white px-5 pt-2 pb-1.5 flex items-center justify-between text-[11px] font-medium relative shrink-0">
+                        <span id="phone-clock">14:30</span>
+                        <!-- Ön Kamera Deliği (Punch-hole) -->
+                        <div class="w-3.5 h-3.5 bg-[#0F1012] rounded-full absolute left-1/2 -translate-x-1/2 top-1.5 border border-gray-800"></div>
+                        <div class="flex items-center gap-1.5">
+                            <!-- Wifi Simgesi -->
+                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 3C7.79 3 3.7 4.41.38 7L12 21.5 23.62 7C20.3 4.41 16.21 3 12 3z"/></svg>
+                            <!-- Pil Simgesi -->
+                            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.34-.6 1.34-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+                        </div>
+                    </div>
+
+                    <!-- Android Uygulama Üst Çubuğu (ActionBar / Toolbar) -->
+                    <div class="bg-[#6200EE] text-white px-4 py-3 shadow-md flex items-center justify-between shrink-0">
+                        <span id="app-toolbar-title" class="font-semibold text-[15px] tracking-wide">Sayaç Uygulaması</span>
+                        <span class="text-[10px] bg-white/15 px-2 py-0.5 rounded">MainActivity</span>
+                    </div>
+
+                    <!-- Dinamik XML Render Alanı (Kullanıcı Arayüzü) -->
+                    <div id="android-screen-canvas" class="flex-1 bg-[#FAFAFA] text-gray-900 overflow-y-auto relative flex flex-col">
+                        <!-- XML bileşenleri buraya oluşturulacak -->
+                    </div>
+
+                    <!-- Android Toast Bildirim Konteyneri -->
+                    <div id="android-toast-container" class="pointer-events-none absolute bottom-14 left-0 right-0 px-4 z-30"></div>
+
+                    <!-- Android Alt Navigasyon Çubuğu (Navigation Bar) -->
+                    <div class="h-10 bg-[#121212] text-gray-400 flex items-center justify-around px-8 shrink-0">
+                        <!-- Geri Tuşu -->
+                        <button onclick="showAndroidToast('Geri tuşuna basıldı')" class="p-1.5 hover:text-white transition" title="Geri">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                        </button>
+                        <!-- Ana Ekran Tuşu -->
+                        <button onclick="runProject(true)" class="p-1.5 hover:text-white transition" title="Uygulamayı Yeniden Başlat">
+                            <div class="w-3.5 h-3.5 rounded-full border-2 border-current"></div>
+                        </button>
+                        <!-- Son Uygulamalar Tuşu -->
+                        <button onclick="showAndroidToast('Son uygulamalar görünümü')" class="p-1.5 hover:text-white transition" title="Son Uygulamalar">
+                            <div class="w-3.5 h-3.5 rounded-sm border-2 border-current"></div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        // =========================================================================
+        // 1. HAZIR DERS ÖRNEKLERİ (ÖĞRENCİ SEVİYESİNE UYGUN TÜRKÇE PROJELER)
+        // =========================================================================
+        const SAMPLE_PROJECTS = {
+            counter: {
+                appName: "Sayaç Uygulaması",
+                xml: `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="24dp">
+
+    <TextView
+        android:id="@+id/txtBaslik"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Dijital Zikirmatik / Sayaç"
+        android:textSize="18sp"
+        android:textColor="#555555"
+        android:layout_marginBottom="12dp" />
+
+    <TextView
+        android:id="@+id/txtSayac"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="0"
+        android:textSize="56sp"
+        android:textStyle="bold"
+        android:textColor="#6200EE"
+        android:layout_marginBottom="24dp" />
+
+    <Button
+        android:id="@+id/btnArtir"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="SAYACI ARTIR (+1)"
+        android:backgroundTint="#6200EE"
+        android:layout_marginBottom="12dp" />
+
+    <Button
+        android:id="@+id/btnSifirla"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="SIFIRLA"
+        android:backgroundTint="#E53935" />
+
+</LinearLayout>`,
+                java: `package com.okul.uygulama;
+
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
+
+public class MainActivity extends AppCompatActivity {
+
+    int sayac = 0;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        // XML'deki bileşenleri Java değişkenlerine bağlıyoruz
+        TextView txtSayac = findViewById(R.id.txtSayac);
+        Button btnArtir = findViewById(R.id.btnArtir);
+        Button btnSifirla = findViewById(R.id.btnSifirla);
+
+        // Artır butonuna tıklandığında çalışacak kod
+        btnArtir.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                sayac = sayac + 1;
+                txtSayac.setText(String.valueOf(sayac));
+                Log.d("SAYAC", "Yeni değer: " + sayac);
+            }
+        });
+
+        // Sıfırla butonuna tıklandığında çalışacak kod
+        btnSifirla.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                sayac = 0;
+                txtSayac.setText("0");
+                Toast.makeText(MainActivity.this, "Sayaç sıfırlandı!", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+}`
+            },
+            greeting: {
+                appName: "Selamlama Formu",
+                xml: `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Öğrenci Kayıt Kartı"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:textColor="#1E293B"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Bilgilerinizi girip butona dokunun:"
+        android:textSize="14sp"
+        android:textColor="#64748B"
+        android:layout_marginBottom="20dp" />
+
+    <EditText
+        android:id="@+id/edtAdSoyad"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Adınız ve Soyadınız"
+        android:inputType="textPersonName"
+        android:layout_marginBottom="12dp" />
+
+    <EditText
+        android:id="@+id/edtSinif"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Sınıfınız (Örn: 11-B)"
+        android:inputType="text"
+        android:layout_marginBottom="20dp" />
+
+    <Button
+        android:id="@+id/btnSelamla"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="KAYDI TAMAMLA"
+        android:backgroundTint="#0284C7"
+        android:layout_marginBottom="24dp" />
+
+    <TextView
+        android:id="@+id/txtSonuc"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Henüz kayıt yapılmadı."
+        android:textSize="16sp"
+        android:textColor="#334155"
+        android:padding="12dp" />
+
+</LinearLayout>`,
+                java: `package com.okul.uygulama;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
+
+public class MainActivity extends AppCompatActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        EditText edtAdSoyad = findViewById(R.id.edtAdSoyad);
+        EditText edtSinif = findViewById(R.id.edtSinif);
+        Button btnSelamla = findViewById(R.id.btnSelamla);
+        TextView txtSonuc = findViewById(R.id.txtSonuc);
+
+        btnSelamla.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String ad = edtAdSoyad.getText().toString();
+                String sinif = edtSinif.getText().toString();
+
+                if (ad.equals("")) {
+                    Toast.makeText(MainActivity.this, "Lütfen adınızı yazın!", Toast.LENGTH_SHORT).show();
+                } else {
+                    txtSonuc.setText("Hoş geldin " + ad + " (" + sinif + ")! Derse başarıyla katıldın.");
+                    txtSonuc.setTextColor(Color.parseColor("#047857"));
+                    Toast.makeText(MainActivity.this, "Kayıt Başarılı!", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+}`
+            },
+            grades: {
+                appName: "Not Hesaplama",
+                xml: `<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Dönem Ortalaması Hesapla"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="#111827"
+        android:layout_marginBottom="16dp" />
+
+    <EditText
+        android:id="@+id/edtSinav1"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="1. Sınav Notunu Girin (0-100)"
+        android:inputType="number"
+        android:layout_marginBottom="12dp" />
+
+    <EditText
+        android:id="@+id/edtSinav2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="2. Sınav Notunu Girin (0-100)"
+        android:inputType="number"
+        android:layout_marginBottom="20dp" />
+
+    <Button
+        android:id="@+id/btnHesapla"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ORTALAMAYI HESAPLA"
+        android:backgroundTint="#16A34A"
+        android:layout_marginBottom="24dp" />
+
+    <TextView
+        android:id="@+id/txtOrtalama"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Ortalama: --"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:textColor="#1F2937"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:id="@+id/txtDurum"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Sonuç bekleniyor..."
+        android:textSize="16sp"
+        android:gravity="center"
+        android:textColor="#6B7280" />
+
+</LinearLayout>`,
+                java: `package com.okul.uygulama;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
+
+public class MainActivity extends AppCompatActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        EditText edtSinav1 = findViewById(R.id.edtSinav1);
+        EditText edtSinav2 = findViewById(R.id.edtSinav2);
+        Button btnHesapla = findViewById(R.id.btnHesapla);
+        TextView txtOrtalama = findViewById(R.id.txtOrtalama);
+        TextView txtDurum = findViewById(R.id.txtDurum);
+
+        btnHesapla.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String s1 = edtSinav1.getText().toString();
+                String s2 = edtSinav2.getText().toString();
+
+                if (s1.equals("") || s2.equals("")) {
+                    Toast.makeText(MainActivity.this, "İki sınav notunu da girmelisiniz!", Toast.LENGTH_SHORT).show();
+                } else {
+                    int not1 = Integer.parseInt(s1);
+                    int not2 = Integer.parseInt(s2);
+                    double ortalama = (not1 + not2) / 2.0;
+
+                    txtOrtalama.setText("Ortalama: " + ortalama);
+
+                    if (ortalama >= 50) {
+                        txtDurum.setText("TEBRİKLER, DERSİ GEÇTİNİZ! 🎉");
+                        txtDurum.setTextColor(Color.parseColor("#15803D"));
+                    } else {
+                        txtDurum.setText("MAALESEF DERSTEN KALDINIZ.");
+                        txtDurum.setTextColor(Color.RED);
+                    }
+                }
+            }
+        });
+    }
+}`
+            }
+        };
+
+        // =========================================================================
+        // 2. UYGULAMA DURUMU (STATE)
+        // =========================================================================
+        let currentSampleKey = 'counter';
+        let activeTab = 'java'; // 'xml' veya 'java'
+        let projectFiles = {
+            xml: SAMPLE_PROJECTS.counter.xml,
+            java: SAMPLE_PROJECTS.counter.java
+        };
+        let renderedViewsById = {}; // XML ID -> DOM Element eşleşmesi
+        let widgetAutoCounter = 1;
+        let toastTimeout = null;
+
+        const textarea = document.getElementById('code-textarea');
+        const highlightPre = document.getElementById('code-highlight');
+        const lineNumbersDiv = document.getElementById('line-numbers');
+
+        // =========================================================================
+        // 3. EDİTÖR SENKRONİZASYONU VE SYNTAX HIGHLIGHTING
+        // =========================================================================
+        function escapeHtml(str) {
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function highlightCode(code, lang) {
+            let escaped = escapeHtml(code);
+
+            if (lang === 'xml') {
+                // XML Yorumları
+                escaped = escaped.replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="text-[#7A7E85] italic">$1</span>');
+                // XML Etiket İsimleri
+                escaped = escaped.replace(/(&lt;\/?)([\w.:-]+)/g, '$1<span class="text-[#E8BF6A] font-semibold">$2</span>');
+                // Android Özellikleri (android:text, app:...)
+                escaped = escaped.replace(/\b(android|app|xmlns)(:)([\w-]+)=/g, '<span class="text-[#BABABA]">$1</span>$2<span class="text-[#9876AA]">$3</span>=');
+                // String Değerler
+                escaped = escaped.replace(/(".*?")/g, '<span class="text-[#6AAB73]">$1</span>');
+            } else {
+                // Tek satır yorumlar
+                escaped = escaped.replace(/(\/\/.*)/g, '<span class="text-[#7A7E85] italic">$1</span>');
+                // String ifadeler
+                escaped = escaped.replace(/(".*?")/g, '<span class="text-[#6AAB73]">$1</span>');
+                // Java Anahtar Kelimeleri
+                const keywords = /\b(package|import|public|private|protected|class|extends|implements|void|int|double|float|boolean|new|return|if|else|for|while|true|false|null|this|super)\b/g;
+                escaped = escaped.replace(keywords, '<span class="text-[#CF8E6D] font-semibold">$1</span>');
+                // Android / Java Sınıfları
+                const types = /\b(String|TextView|Button|EditText|CheckBox|LinearLayout|View|Bundle|Toast|Color|Log|Integer|Double|MainActivity|AppCompatActivity|Override)\b/g;
+                escaped = escaped.replace(types, '<span class="text-[#56A8F5]">$1</span>');
+                // R.id.xxx referansları
+                escaped = escaped.replace(/\b(R\.id\.[\w]+|R\.layout\.[\w]+)\b/g, '<span class="text-[#C77DBB] font-medium">$1</span>');
+            }
+
+            // Satır sonu boşluklarını koru
+            if (escaped.endsWith('\n')) escaped += ' ';
+            return escaped;
+        }
+
+        function updateEditorDisplay() {
+            const code = textarea.value;
+            projectFiles[activeTab] = code;
+
+            // Syntax highlight güncelle
+            highlightPre.innerHTML = highlightCode(code, activeTab);
+
+            // Satır numaralarını güncelle
+            const linesCount = code.split('\n').length;
+            let linesHtml = '';
+            for (let i = 1; i <= linesCount; i++) {
+                linesHtml += i + '\n';
+            }
+            lineNumbersDiv.textContent = linesHtml;
+
+            // XML sekmesindeyken arayüzü canlı önizle
+            if (activeTab === 'xml') {
+                renderXmlLayout(code, false);
+            }
+        }
+
+        // Scroll senkronizasyonu
+        textarea.addEventListener('scroll', () => {
+            highlightPre.scrollTop = textarea.scrollTop;
+            highlightPre.scrollLeft = textarea.scrollLeft;
+            lineNumbersDiv.scrollTop = textarea.scrollTop;
+        });
+
+        textarea.addEventListener('input', () => {
+            updateEditorDisplay();
+            updateCursorPosition();
+        });
+
+        textarea.addEventListener('click', updateCursorPosition);
+        textarea.addEventListener('keyup', updateCursorPosition);
+
+        // Tab tuşu ile girinti desteği ve Ctrl+Enter ile çalıştırma
+        textarea.addEventListener('keydown', (e) => {
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = textarea.selectionStart;
+                const end = textarea.selectionEnd;
+                textarea.value = textarea.value.substring(0, start) + "    " + textarea.value.substring(end);
+                textarea.selectionStart = textarea.selectionEnd = start + 4;
+                updateEditorDisplay();
+            } else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                runProject(true);
+            }
+        });
+
+        function updateCursorPosition() {
+            const pos = textarea.selectionStart;
+            const textUpToCursor = textarea.value.substring(0, pos);
+            const lines = textUpToCursor.split('\n');
+            const row = lines.length;
+            const col = lines[lines.length - 1].length + 1;
+            document.getElementById('cursor-pos').textContent = `Satır ${row}, Sütun ${col}`;
+        }
+
+        // =========================================================================
+        // 4. SEKME VE ÖRNEK PROJE YÖNETİMİ
+        // =========================================================================
+        function switchTab(tabName) {
+            // Mevcut içeriği kaydet
+            projectFiles[activeTab] = textarea.value;
+            activeTab = tabName;
+
+            const tabXml = document.getElementById('tab-xml');
+            const tabJava = document.getElementById('tab-java');
+            const treeXml = document.getElementById('tree-btn-xml');
+            const treeJava = document.getElementById('tree-btn-java');
+            const pathHint = document.getElementById('file-path-hint');
+
+            if (tabName === 'xml') {
+                tabXml.className = "px-4 py-2.5 text-xs font-medium flex items-center gap-2 border-b-2 border-[#3DDC84] text-white bg-[#1E1F22] transition";
+                tabJava.className = "px-4 py-2.5 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-[#868A91] hover:text-white transition";
+                treeXml.className = "w-full flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-md text-left transition bg-[#3574F0]/20 text-white border border-[#3574F0]/40";
+                treeJava.className = "w-full flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-md text-left transition text-[#DFE1E5] hover:bg-[#393B40]";
+                pathHint.textContent = "app/src/main/res/layout/activity_main.xml";
+            } else {
+                tabJava.className = "px-4 py-2.5 text-xs font-medium flex items-center gap-2 border-b-2 border-[#3574F0] text-white bg-[#1E1F22] transition";
+                tabXml.className = "px-4 py-2.5 text-xs font-medium flex items-center gap-2 border-b-2 border-transparent text-[#868A91] hover:text-white transition";
+                treeJava.className = "w-full flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-md text-left transition bg-[#3574F0]/20 text-white border border-[#3574F0]/40";
+                treeXml.className = "w-full flex items-center gap-2 pl-5 pr-2 py-1.5 rounded-md text-left transition text-[#DFE1E5] hover:bg-[#393B40]";
+                pathHint.textContent = "app/src/main/java/com/okul/uygulama/MainActivity.java";
+            }
+
+            textarea.value = projectFiles[activeTab];
+            textarea.scrollTop = 0;
+            updateEditorDisplay();
+            updateCursorPosition();
+        }
+
+        function loadSampleProject(sampleKey) {
+            currentSampleKey = sampleKey;
+            const sample = SAMPLE_PROJECTS[sampleKey];
+            projectFiles.xml = sample.xml;
+            projectFiles.java = sample.java;
+            document.getElementById('app-toolbar-title').textContent = sample.appName;
+
+            textarea.value = projectFiles[activeTab];
+            updateEditorDisplay();
+            clearLogs();
+            appendLog(`Proje yüklendi: "${sample.appName}"`, 'info');
+            runProject(false);
+        }
+
+        function resetCurrentSample() {
+            loadSampleProject(currentSampleKey);
+            showAndroidToast("Kodlar başlangıç haline sıfırlandı");
+        }
+
+        // =========================================================================
+        // 5. HIZLI BİLEŞEN VE KOD EKLEME PALETİ
+        // =========================================================================
+        function toggleQuickInsert() {
+            const menu = document.getElementById('quick-insert-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('quick-insert-wrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                document.getElementById('quick-insert-menu').classList.add('hidden');
+            }
+        });
+
+        function insertWidget(type) {
+            document.getElementById('quick-insert-menu').classList.add('hidden');
+            if (activeTab !== 'xml') {
+                switchTab('xml');
+            }
+
+            const num = widgetAutoCounter++;
+            let snippet = '';
+
+            if (type === 'TextView') {
+                snippet = `\n    <TextView\n        android:id="@+id/txtYeni${num}"\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:text="Yeni Metin ${num}"\n        android:textSize="16sp"\n        android:layout_marginTop="8dp" />\n`;
+            } else if (type === 'Button') {
+                snippet = `\n    <Button\n        android:id="@+id/btnYeni${num}"\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:text="YENİ BUTON ${num}"\n        android:backgroundTint="#3574F0"\n        android:layout_marginTop="8dp" />\n`;
+            } else if (type === 'EditText') {
+                snippet = `\n    <EditText\n        android:id="@+id/edtYeni${num}"\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:hint="Buraya veri girin..."\n        android:layout_marginTop="8dp" />\n`;
+            } else if (type === 'CheckBox') {
+                snippet = `\n    <CheckBox\n        android:id="@+id/chkOnay${num}"\n        android:layout_width="wrap_content"\n        android:layout_height="wrap_content"\n        android:text="Şartları kabul ediyorum"\n        android:layout_marginTop="8dp" />\n`;
+            } else if (type === 'LinearLayout') {
+                snippet = `\n    <LinearLayout\n        android:layout_width="match_parent"\n        android:layout_height="wrap_content"\n        android:orientation="horizontal"\n        android:layout_marginTop="8dp">\n\n        <Button\n            android:layout_width="wrap_content"\n            android:layout_height="wrap_content"\n            android:text="Buton A"\n            android:layout_marginRight="8dp" />\n\n        <Button\n            android:layout_width="wrap_content"\n            android:layout_height="wrap_content"\n            android:text="Buton B" />\n    </LinearLayout>\n`;
+            }
+
+            // Kapanış </LinearLayout> etiketinden hemen önce ekle
+            let currentXml = textarea.value;
+            const lastCloseIndex = currentXml.lastIndexOf('</LinearLayout>');
+            if (lastCloseIndex !== -1) {
+                textarea.value = currentXml.slice(0, lastCloseIndex) + snippet + currentXml.slice(lastCloseIndex);
+            } else {
+                textarea.value += snippet;
+            }
+
+            updateEditorDisplay();
+            runProject(false);
+            appendLog(`activity_main.xml içine <${type}> bileşeni eklendi.`, 'info');
+        }
+
+        function insertJavaSnippet(type) {
+            document.getElementById('quick-insert-menu').classList.add('hidden');
+            if (activeTab !== 'java') {
+                switchTab('java');
+            }
+
+            let snippet = '';
+            if (type === 'toast') {
+                snippet = `\n        Toast.makeText(MainActivity.this, "Merhaba Android!", Toast.LENGTH_SHORT).show();\n`;
+            } else if (type === 'click') {
+                snippet = `\n        btnYeni1.setOnClickListener(new View.OnClickListener() {\n            @Override\n            public void onClick(View v) {\n                Toast.makeText(MainActivity.this, "Butona tıklandı!", Toast.LENGTH_SHORT).show();\n            }\n        });\n`;
+            }
+
+            const pos = textarea.selectionStart;
+            textarea.value = textarea.value.slice(0, pos) + snippet + textarea.value.slice(pos);
+            updateEditorDisplay();
+        }
+
+        // =========================================================================
+        // 6. GERÇEK ZAMANLI ANDROID XML PARSER & UI RENDERER
+        // =========================================================================
+        function parseDpOrSp(val, scale = 1) {
+            if (!val) return null;
+            const num = parseFloat(val.replace(/(dp|sp|px)/g, ''));
+            return isNaN(num) ? null : `${num * scale}px`;
+        }
+
+        function getAndroidAttr(el, attrName) {
+            return el.getAttribute(`android:${attrName}`) || el.getAttribute(attrName);
+        }
+
+        function renderXmlLayout(xmlString, logErrors = true) {
+            const canvas = document.getElementById('android-screen-canvas');
+            const parser = new DOMParser();
+            const xmlDoc = parser.parseFromString(xmlString, "text/xml");
+
+            const parserError = xmlDoc.querySelector("parsererror");
+            if (parserError) {
+                setSyntaxStatus(false, "XML Hatası: Etiketlerin doğru kapatıldığından emin olun.");
+                if (logErrors) {
+                    appendLog("XML Ayrıştırma Hatası: Açılan ve kapanan etiketleri kontrol edin.", "error");
+                }
+                return false;
+            }
+
+            setSyntaxStatus(true, "XML geçerli • Arayüz güncel");
+            canvas.innerHTML = '';
+            renderedViewsById = {};
+
+            const rootNode = xmlDoc.documentElement;
+            if (!rootNode) return false;
+
+            const renderedRoot = buildAndroidElement(rootNode, true);
+            if (renderedRoot) {
+                canvas.appendChild(renderedRoot);
+            }
+            return true;
+        }
+
+        function buildAndroidElement(xmlNode, isRoot = false) {
+            const tag = xmlNode.tagName;
+            const idAttr = getAndroidAttr(xmlNode, 'id');
+            const cleanId = idAttr ? idAttr.replace('@+id/', '').replace('@id/', '').trim() : null;
+
+            let domEl = null;
+
+            // 1. LINEAR LAYOUT
+            if (tag === 'LinearLayout' || tag === 'RelativeLayout' || tag === 'ConstraintLayout' || tag === 'ScrollView') {
+                domEl = document.createElement('div');
+                const orientation = getAndroidAttr(xmlNode, 'orientation') || 'vertical';
+                domEl.style.display = 'flex';
+                domEl.style.flexDirection = orientation === 'horizontal' ? 'row' : 'column';
+                if (orientation === 'horizontal') {
+                    domEl.style.flexWrap = 'wrap';
+                    domEl.style.alignItems = 'center';
+                }
+
+                const gravity = getAndroidAttr(xmlNode, 'gravity');
+                if (gravity) {
+                    if (gravity.includes('center')) {
+                        domEl.style.justifyContent = 'center';
+                        domEl.style.alignItems = 'center';
+                    }
+                    if (gravity.includes('center_horizontal')) domEl.style.alignItems = 'center';
+                    if (gravity.includes('center_vertical')) domEl.style.justifyContent = 'center';
+                }
+
+                // Alt bileşenleri oluştur
+                Array.from(xmlNode.children).forEach(child => {
+                    const childDom = buildAndroidElement(child, false);
+                    if (childDom) domEl.appendChild(childDom);
+                });
+            }
+            // 2. TEXTVIEW
+            else if (tag === 'TextView') {
+                domEl = document.createElement('div');
+                domEl.textContent = getAndroidAttr(xmlNode, 'text') || '';
+                domEl.style.fontSize = parseDpOrSp(getAndroidAttr(xmlNode, 'textSize'), 0.95) || '14px';
+                domEl.style.color = getAndroidAttr(xmlNode, 'textColor') || '#1F2937';
+                domEl.style.lineHeight = '1.4';
+                domEl.style.wordBreak = 'break-word';
+
+                const textStyle = getAndroidAttr(xmlNode, 'textStyle');
+                if (textStyle && textStyle.includes('bold')) domEl.style.fontWeight = '700';
+                if (textStyle && textStyle.includes('italic')) domEl.style.fontStyle = 'italic';
+
+                const gravity = getAndroidAttr(xmlNode, 'gravity');
+                if (gravity && gravity.includes('center')) domEl.style.textAlign = 'center';
+                if (gravity && gravity.includes('right')) domEl.style.textAlign = 'right';
+            }
+            // 3. BUTTON
+            else if (tag === 'Button') {
+                domEl = document.createElement('button');
+                domEl.type = 'button';
+                domEl.textContent = getAndroidAttr(xmlNode, 'text') || 'BUTTON';
+                domEl.className = 'android-btn rounded-md font-semibold tracking-wide text-white px-4 py-2.5 text-xs cursor-pointer';
+                const bgTint = getAndroidAttr(xmlNode, 'backgroundTint') || getAndroidAttr(xmlNode, 'background') || '#6200EE';
+                domEl.style.backgroundColor = bgTint;
+                const textColor = getAndroidAttr(xmlNode, 'textColor');
+                if (textColor) domEl.style.color = textColor;
+            }
+            // 4. EDITTEXT
+            else if (tag === 'EditText') {
+                domEl = document.createElement('input');
+                const inputType = getAndroidAttr(xmlNode, 'inputType') || '';
+                if (inputType.includes('number')) {
+                    domEl.type = 'number';
+                } else if (inputType.includes('Password')) {
+                    domEl.type = 'password';
+                } else {
+                    domEl.type = 'text';
+                }
+
+                domEl.placeholder = getAndroidAttr(xmlNode, 'hint') || '';
+                domEl.value = getAndroidAttr(xmlNode, 'text') || '';
+                domEl.className = 'android-input bg-gray-100/80 border-b-2 border-gray-400 px-3 py-2 text-sm text-gray-900 rounded-t outline-none transition';
+            }
+            // 5. CHECKBOX
+            else if (tag === 'CheckBox') {
+                domEl = document.createElement('label');
+                domEl.className = 'inline-flex items-center gap-2 cursor-pointer text-sm text-gray-800 py-1';
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.className = 'w-4 h-4 accent-[#6200EE] rounded';
+                const span = document.createElement('span');
+                span.textContent = getAndroidAttr(xmlNode, 'text') || 'CheckBox';
+                domEl.appendChild(cb);
+                domEl.appendChild(span);
+                domEl._checkboxInput = cb;
+            }
+            // 6. IMAGEVIEW
+            else if (tag === 'ImageView') {
+                domEl = document.createElement('div');
+                domEl.className = 'bg-indigo-100 text-indigo-600 rounded-xl flex items-center justify-center p-4 border border-indigo-200';
+                domEl.innerHTML = `<svg class="w-10 h-10" fill="currentColor" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>`;
+            } else {
+                return null;
+            }
+
+            // Ortak Boyut ve Boşluk Özellikleri (layout_width, layout_height, padding, margin)
+            const width = getAndroidAttr(xmlNode, 'layout_width');
+            const height = getAndroidAttr(xmlNode, 'layout_height');
+
+            if (width === 'match_parent' || width === 'fill_parent') {
+                domEl.style.width = '100%';
+            } else if (width && width !== 'wrap_content') {
+                domEl.style.width = parseDpOrSp(width, 0.9);
+            }
+
+            if (height === 'match_parent' || isRoot) {
+                domEl.style.flex = '1';
+                domEl.style.minHeight = '100%';
+            } else if (height && height !== 'wrap_content') {
+                domEl.style.height = parseDpOrSp(height, 0.9);
+            }
+
+            const padding = parseDpOrSp(getAndroidAttr(xmlNode, 'padding'), 0.85);
+            if (padding) domEl.style.padding = padding;
+
+            const margin = parseDpOrSp(getAndroidAttr(xmlNode, 'layout_margin'), 0.85);
+            if (margin) domEl.style.margin = margin;
+
+            const mb = parseDpOrSp(getAndroidAttr(xmlNode, 'layout_marginBottom'), 0.85);
+            if (mb) domEl.style.marginBottom = mb;
+
+            const mt = parseDpOrSp(getAndroidAttr(xmlNode, 'layout_marginTop'), 0.85);
+            if (mt) domEl.style.marginTop = mt;
+
+            const mr = parseDpOrSp(getAndroidAttr(xmlNode, 'layout_marginRight'), 0.85);
+            if (mr) domEl.style.marginRight = mr;
+
+            const bg = getAndroidAttr(xmlNode, 'background');
+            if (bg && bg.startsWith('#')) domEl.style.backgroundColor = bg;
+
+            if (cleanId) {
+                domEl.dataset.androidId = cleanId;
+                renderedViewsById[cleanId] = domEl;
+            }
+
+            return domEl;
+        }
+
+        // =========================================================================
+        // 7. JAVA KOD YORUMLAYICI VE ÇALIŞTIRMA MOTORU (TRANSPILER)
+        // =========================================================================
+        function createAndroidViewWrapper(viewId) {
+            const el = renderedViewsById[viewId];
+            if (!el) {
+                throw new Error(`Hata: XML dosyasında '@+id/${viewId}' bulunamadı! Lütfen activity_main.xml dosyasındaki android:id değerini kontrol edin.`);
+            }
+
+            return {
+                _el: el,
+                _id: viewId,
+                getText: function() {
+                    const val = (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') ? el.value : el.textContent;
+                    return {
+                        toString: () => String(val),
+                        trim: () => String(val).trim()
+                    };
+                },
+                setText: function(newText) {
+                    const str = String(newText);
+                    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                        el.value = str;
+                    } else {
+                        el.textContent = str;
+                    }
+                },
+                setTextColor: function(colorVal) {
+                    el.style.color = colorVal;
+                },
+                setBackgroundColor: function(colorVal) {
+                    el.style.backgroundColor = colorVal;
+                },
+                setVisibility: function(vis) {
+                    el.style.display = (vis === 8 || vis === 'GONE') ? 'none' : 'block';
+                },
+                isChecked: function() {
+                    return el._checkboxInput ? el._checkboxInput.checked : false;
+                },
+                setOnClickListener: function(listenerObj) {
+                    el.style.cursor = 'pointer';
+                    el.onclick = function() {
+                        try {
+                            if (typeof listenerObj === 'function') {
+                                listenerObj(el);
+                            } else if (listenerObj && typeof listenerObj.onClick === 'function') {
+                                listenerObj.onClick(el);
+                            }
+                        } catch (runtimeErr) {
+                            appendLog(`Çalışma Zamanı Hatası (${viewId}): ${runtimeErr.message}`, 'error');
+                            showAndroidToast("Uygulama hatası! Logcat'e bakın.");
+                        }
+                    };
+                }
+            };
+        }
+
+        function transpileJavaToJs(javaCode) {
+            // Yorum satırlarını temizle
+            let code = javaCode.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*/g, '');
+
+            // MainActivity sınıf gövdesini yakala
+            const classMatch = code.match(/public\s+class\s+\w+[^{]*\{([\s\S]*)\}\s*$/);
+            if (!classMatch) {
+                throw new Error("MainActivity sınıf yapısı bulunamadı. 'public class MainActivity' bloğunu kontrol edin.");
+            }
+            let classBody = classMatch[1];
+
+            // onCreate metodunu bul ve ayrıştır
+            const onCreateMatch = classBody.match(/protected\s+void\s+onCreate\s*\([^)]*\)\s*\{/);
+            if (!onCreateMatch) {
+                throw new Error("onCreate metodu bulunamadı.");
+            }
+
+            const startIdx = onCreateMatch.index + onCreateMatch[0].length;
+            let braceCount = 1;
+            let endIdx = startIdx;
+
+            while (braceCount > 0 && endIdx < classBody.length) {
+                if (classBody[endIdx] === '{') braceCount++;
+                else if (classBody[endIdx] === '}') braceCount--;
+                endIdx++;
+            }
+
+            const onCreateBody = classBody.substring(startIdx, endIdx - 1);
+            const fieldDeclarations = classBody.substring(0, onCreateMatch.index);
+
+            let combinedJava = fieldDeclarations + "\n" + onCreateBody;
+
+            // 1. super.onCreate ve setContentView satırlarını kaldır
+            combinedJava = combinedJava.replace(/super\.onCreate\s*\([^)]*\)\s*;/g, '');
+            combinedJava = combinedJava.replace(/setContentView\s*\([^)]*\)\s*;/g, '');
+            combinedJava = combinedJava.replace(/@Override/g, '');
+
+            // 2. new View.OnClickListener() { public void onClick(View v) { ... } } -> { onClick: function(v) { ... } }
+            combinedJava = combinedJava.replace(
+                /new\s+(?:View\.)?OnClickListener\s*\(\s*\)\s*\{\s*(?:public\s+)?void\s+onClick\s*\(\s*View\s+(\w+)\s*\)/g,
+                '{ onClick: function($1)'
+            );
+
+            // 3. findViewById(R.id.xyz) -> __findViewById("xyz")
+            combinedJava = combinedJava.replace(/findViewById\s*\(\s*R\.id\.(\w+)\s*\)/g, '__findViewById("$1")');
+
+            // 4. Toast.makeText(context, msg, duration).show() -> __showToast(msg)
+            combinedJava = combinedJava.replace(/Toast\.makeText\s*\([^,]+,\s*([\s\S]*?),\s*Toast\.\w+\s*\)\.show\s*\(\s*\)/g, '__showToast($1)');
+
+            // 5. Log.d / System.out.println -> __log
+            combinedJava = combinedJava.replace(/Log\.\w+\s*\(\s*([^,]+),\s*([^)]+)\)/g, '__log($1 + ": " + $2)');
+            combinedJava = combinedJava.replace(/System\.out\.println\s*\(([^)]+)\)/g, '__log($1)');
+
+            // 6. Java String .equals() -> ==
+            combinedJava = combinedJava.replace(/(\w+)\.equals\s*\(([^)]+)\)/g, '($1 == $2)');
+
+            // 7. Java Değişken Tanımlamalarını JS 'let'e dönüştür
+            const javaTypesPattern = /\b(?:private|public|protected)?\s*(?:final\s+)?(?:int|double|float|long|String|boolean|TextView|Button|EditText|CheckBox|ImageView|LinearLayout|View)\s+([a-zA-Z_]\w*)/g;
+            combinedJava = combinedJava.replace(javaTypesPattern, 'let $1');
+
+            return combinedJava;
+        }
+
+        function runProject(isManualRun = false) {
+            const startTime = performance.now();
+            projectFiles[activeTab] = textarea.value;
+
+            // Önce XML arayüzünü oluştur
+            const xmlOk = renderXmlLayout(projectFiles.xml, true);
+            if (!xmlOk) {
+                updateBuildBadge(false);
+                return;
+            }
+
+            // Sonra Java kodunu yorumla ve bileşenlere bağla
+            try {
+                const jsCode = transpileJavaToJs(projectFiles.java);
+
+                const androidRuntimeEnv = {
+                    __findViewById: (id) => createAndroidViewWrapper(id),
+                    __showToast: (msg) => showAndroidToast(String(msg)),
+                    __log: (msg) => appendLog(String(msg), 'logd'),
+                    Color: {
+                        RED: '#DC2626',
+                        GREEN: '#16A34A',
+                        BLUE: '#2563EB',
+                        YELLOW: '#CA8A04',
+                        BLACK: '#111827',
+                        WHITE: '#FFFFFF',
+                        GRAY: '#6B7280',
+                        parseColor: (hex) => hex
+                    },
+                    Integer: {
+                        parseInt: (s) => {
+                            const n = parseInt(s, 10);
+                            return isNaN(n) ? 0 : n;
+                        }
+                    },
+                    Double: {
+                        parseDouble: (s) => {
+                            const n = parseFloat(s);
+                            return isNaN(n) ? 0.0 : n;
+                        }
+                    },
+                    String: {
+                        valueOf: (v) => String(v)
+                    },
+                    View: {
+                        VISIBLE: 0,
+                        INVISIBLE: 4,
+                        GONE: 8
+                    }
+                };
+
+                const runnerFn = new Function(
+                    '__findViewById', '__showToast', '__log', 'Color', 'Integer', 'Double', 'String', 'View',
+                    jsCode
+                );
+
+                runnerFn(
+                    androidRuntimeEnv.__findViewById,
+                    androidRuntimeEnv.__showToast,
+                    androidRuntimeEnv.__log,
+                    androidRuntimeEnv.Color,
+                    androidRuntimeEnv.Integer,
+                    androidRuntimeEnv.Double,
+                    androidRuntimeEnv.String,
+                    androidRuntimeEnv.View
+                );
+
+                const elapsed = Math.max(18, Math.round(performance.now() - startTime));
+                updateBuildBadge(true);
+                setSyntaxStatus(true, "Derleme başarılı • Uygulama emülatörde çalışıyor");
+
+                if (isManualRun) {
+                    appendLog(`Gradle build finished in ${elapsed}ms. Uygulama başlatıldı.`, 'success');
+                    showAndroidToast("Uygulama yüklendi ✓");
+                }
+            } catch (err) {
+                updateBuildBadge(false);
+                setSyntaxStatus(false, err.message);
+                appendLog(err.message, 'error');
+            }
+        }
+
+        // =========================================================================
+        // 8. EMÜLATÖR TOAST, LOGCAT VE DURUM ÇUBUĞU YARDIMCILARI
+        // =========================================================================
+        function showAndroidToast(message) {
+            const container = document.getElementById('android-toast-container');
+            container.innerHTML = '';
+
+            const toast = document.createElement('div');
+            toast.className = 'android-toast bg-[#323232]/95 text-white text-xs px-4 py-2.5 rounded-full shadow-lg text-center max-w-[260px] mx-auto left-1/2 relative flex items-center justify-center gap-2';
+            toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#3DDC84] shrink-0"></span><span>${escapeHtml(message)}</span>`;
+
+            container.appendChild(toast);
+
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                if (container.contains(toast)) {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.25s ease';
+                    setTimeout(() => { container.innerHTML = ''; }, 250);
+                }
+            }, 2600);
+        }
+
+        function appendLog(message, type = 'info') {
+            const logBox = document.getElementById('logcat-output');
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+
+            const row = document.createElement('div');
+            row.className = 'flex items-start gap-2 leading-relaxed';
+
+            let badge = '<span class="text-[#868A91]">[INFO]</span>';
+            let textClass = 'text-[#DFE1E5]';
+
+            if (type === 'success') {
+                badge = '<span class="text-[#3DDC84] font-semibold">[BUILD]</span>';
+                textClass = 'text-[#A6E3A1]';
+            } else if (type === 'error') {
+                badge = '<span class="text-rose-400 font-semibold">[HATA]</span>';
+                textClass = 'text-rose-300';
+            } else if (type === 'logd') {
+                badge = '<span class="text-sky-400 font-semibold">[D/App]</span>';
+                textClass = 'text-sky-200';
+            }
+
+            row.innerHTML = `<span class="text-[#5A5D63] shrink-0">${timeStr}</span> ${badge} <span class="${textClass}">${escapeHtml(message)}</span>`;
+            logBox.appendChild(row);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function clearLogs() {
+            document.getElementById('logcat-output').innerHTML = '';
+        }
+
+        function toggleConsole() {
+            const logBox = document.getElementById('logcat-output');
+            const btn = document.getElementById('console-toggle-btn');
+            if (logBox.classList.contains('hidden')) {
+                logBox.classList.remove('hidden');
+                btn.textContent = 'Küçült';
+            } else {
+                logBox.classList.add('hidden');
+                btn.textContent = 'Genişlet';
+            }
+        }
+
+        function setSyntaxStatus(isOk, text) {
+            const indicator = document.getElementById('syntax-indicator');
+            if (isOk) {
+                indicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#3DDC84]"></span><span class="text-[#DFE1E5]">${escapeHtml(text)}</span>`;
+            } else {
+                indicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span><span class="text-rose-300 font-medium">${escapeHtml(text)}</span>`;
+            }
+        }
+
+        function updateBuildBadge(isSuccess) {
+            const badge = document.getElementById('build-badge');
+            if (isSuccess) {
+                badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+                badge.textContent = 'BUILD BAŞARILI';
+            } else {
+                badge.className = 'text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30';
+                badge.textContent = 'DERLEME HATASI';
+            }
+        }
+
+        // Telefon saatini canlı güncelle
+        function updatePhoneClock() {
+            const now = new Date();
+            const hh = String(now.getHours()).padStart(2, '0');
+            const mm = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('phone-clock').textContent = `${hh}:${mm}`;
+        }
+
+        // =========================================================================
+        // 9. BAŞLANGIÇ YÜKLEMESİ
+        // =========================================================================
+        window.onload = function() {
+            updatePhoneClock();
+            setInterval(updatePhoneClock, 15000);
+            loadSampleProject('counter');
+        };
+    </script>
+</body>
+</html>
