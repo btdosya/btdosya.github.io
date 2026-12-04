@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BT Dosya | Ana Sayfa</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: #f5f7fa;
+      color: #1a1a1a;
+      line-height: 1.6;
+    }
+    header {
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      color: #fff;
+      padding: 60px 20px;
+      text-align: center;
+    }
+    header h1 { font-size: 2.2rem; margin-bottom: 10px; }
+    header p { font-size: 1.1rem; opacity: 0.9; }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 30px;
+      margin-bottom: 25px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    .card h2 {
+      font-size: 1.4rem;
+      margin-bottom: 12px;
+      color: #1e40af;
+    }
+    .card p { color: #444; margin-bottom: 12px; }
+
+    .btn {
+      display: inline-block;
+      background: #2563eb;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 600;
+      transition: background 0.2s;
+    }
+    .btn:hover { background: #1e40af; }
+
+    iframe {
+      width: 100%;
+      height: 500px;
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      margin-top: 10px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 30px 20px;
+      color: #777;
+      font-size: 0.9rem;
+    }
+    footer a { color: #2563eb; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>BT Dosya</h1>
+    <p>Hoş geldiniz — kişisel dosya ve belge arşivim</p>
+  </header>
+
+  <div class="container">
+
+    <div class="card">
+      <h2>📂 Hakkında</h2>
+      <p>Bu site, belgelerimi ve dosyalarımı paylaştığım kişisel bir alandır.</p>
+      <p>Aşağıdaki bölümlerden dosyalara ulaşabilirsiniz.</p>
+    </div>
+
+    <div class="card">
+      <h2>📄 PDF Belgesi</h2>
+      <p>Aşağıda gömülü olarak görüntülenen belge:</p>
+      <!-- PDF adını kendi dosyanızla değiştirin -->
+      <iframe src="dosya.pdf" title="PDF Görüntüleyici"></iframe>
+      <p style="margin-top: 15px;">
+        <a class="btn" href="dosya.pdf" target="_blank">PDF'yi Yeni Sekmede Aç</a>
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>🔗 Bağlantılar</h2>
+      <p>Bana ulaşmak veya diğer projelerime göz atmak için:</p>
+      <p>
+        <a class="btn" href="https://github.com/btdosya" target="_blank">GitHub Profilim</a>
+      </p>
+    </div>
+
+  </div>
+
+  <footer>
+    © 2026 BT Dosya — <a href="https://btdosya.github.io">btdosya.github.io</a>
+  </footer>
+
+</body>
+</html>
