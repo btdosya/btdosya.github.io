@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MD Studio — Markdown → Zengin Metin</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:#0f1117;color:#e6e9ef;font:14px/1.5 'Segoe UI',system-ui,-apple-system,sans-serif;overflow:hidden}
+  .app{display:flex;flex-direction:column;height:100vh}
+
+  header.topbar{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#12151d;border-bottom:1px solid #232a38}
+  .logo{font-weight:700;letter-spacing:.3px;font-size:15px}
+  .logo span{color:#5b8cff}
+  .spacer{flex:1}
+  .badge{font-size:11px;color:#7c8798;border:1px solid #2a3140;border-radius:999px;padding:2px 9px}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px;background:#151922;border-bottom:1px solid #232a38}
+  .btn{appearance:none;border:1px solid #2c3444;background:#1c2230;color:#dfe4ee;padding:7px 12px;border-radius:8px;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;gap:6px;transition:.15s;font-family:inherit}
+  .btn:hover{background:#232b3c;border-color:#3a4557}
+  .btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+  .btn.primary:hover{background:#1d4ed8}
+  .btn.ghost{background:transparent}
+  .btn.small{padding:5px 9px;font-size:12px}
+
+  .main{flex:1;display:flex;min-height:0}
+  .pane{display:flex;flex-direction:column;min-width:0;flex:1}
+  .pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 14px;font-size:11.5px;letter-spacing:.5px;text-transform:uppercase;color:#8b94a7;background:#12151d;border-bottom:1px solid #232a38}
+  .hint{text-transform:none;letter-spacing:0;font-size:11.5px;color:#6b7488}
+  #md{flex:1;width:100%;resize:none;border:0;outline:none;background:#0d1017;color:#d7dce6;padding:16px 18px;font:13.5px/1.68 'Cascadia Code',Consolas,'Courier New',monospace;tab-size:2}
+  .preview-pane{border-left:1px solid #232a38}
+  .preview-scroll{flex:1;overflow:auto;background:#eef0f4;padding:18px}
+
+  #preview{background:#fff;margin:0 auto;padding:28px 34px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 30px rgba(0,0,0,.08);min-height:100%}
+
+  .settings{position:fixed;top:0;right:0;width:330px;height:100vh;background:#12151d;border-left:1px solid #232a38;transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;z-index:50;box-shadow:-12px 0 30px rgba(0,0,0,.45)}
+  .settings.open{transform:translateX(0)}
+  .settings-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #232a38;font-weight:600;font-size:13.5px}
+  .settings-head button{background:none;border:0;color:#8b94a7;font-size:22px;cursor:pointer;line-height:1;padding:0 4px}
+  .settings-body{padding:14px 16px 30px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+  .settings-body label{display:flex;flex-direction:column;gap:6px;font-size:12.5px;color:#a9b2c3}
+  .settings-body label.row{flex-direction:row;align-items:center;gap:8px}
+  .settings-body .val{color:#5b8cff;font-weight:600;font-size:11.5px}
+  select,input[type=text]{background:#1a1f2b;border:1px solid #2c3444;color:#dfe4ee;border-radius:7px;padding:7px 9px;font:inherit;font-size:13px;outline:none;width:100%}
+  input[type=color]{width:100%;height:34px;background:#1a1f2b;border:1px solid #2c3444;border-radius:7px;padding:3px;cursor:pointer}
+  input[type=range]{width:100%;accent-color:#2563eb}
+  .settings-actions{margin-top:6px;display:flex;gap:8px}
+
+  #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(24px);background:#1f2636;border:1px solid #33405a;color:#e6e9ef;padding:10px 18px;border-radius:10px;opacity:0;pointer-events:none;transition:.25s;z-index:100;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.warn{border-color:#7c5a1e;background:#2a2313}
+
+  @media (max-width:900px){
+    .main{flex-direction:column}
+    .preview-pane{border-left:0;border-top:1px solid #232a38}
+    .settings{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="logo">MD <span>Studio</span></div>
+    <span class="badge">yapıştır → otomatik Markdown → zengin metin</span>
+    <div class="spacer"></div>
+    <button class="btn ghost small" id="btnSettings">⚙ Ayarlar</button>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn primary" id="btnPaste">📋 Panodan Yapıştır (MD)</button>
+    <button class="btn" id="btnCopyRich">✨ Zengin Metin Kopyala</button>
+    <button class="btn" id="btnDoc">⬇ .doc İndir</button>
+    <button class="btn" id="btnHtml">⬇ .html İndir</button>
+    <button class="btn" id="btnMd">⬇ .md İndir</button>
+    <button class="btn" id="btnPrint">🖨 Yazdır / PDF</button>
+    <div class="spacer"></div>
+    <button class="btn ghost small" id="btnSample">Örnek</button>
+    <button class="btn ghost small" id="btnClear">Temizle</button>
+  </div>
+
+  <div class="main">
+    <section class="pane">
+      <div class="pane-head"><span>Kaynak (Markdown)</span><span class="hint">Ctrl+V → HTML otomatik MD'ye çevrilir</span></div>
+      <textarea id="md" spellcheck="false" placeholder="Yapay zeka sohbetinden kopyaladığın metni buraya yapıştır..."></textarea>
+    </section>
+    <section class="pane preview-pane">
+      <div class="pane-head"><span>Önizleme</span><span class="hint" id="stat"></span></div>
+      <div class="preview-scroll"><article id="preview" class="md-body"></article></div>
+    </section>
+  </div>
+</div>
+
+<aside class="settings" id="settings">
+  <div class="settings-head"><span>Çıktı Ayarları</span><button id="closeSettings">×</button></div>
+  <div class="settings-body">
+    <label>Hazır tema
+      <select id="preset">
+        <option value="modern">Modern</option>
+        <option value="classic">Klasik</option>
+        <option value="compact">Kompakt</option>
+        <option value="academic">Akademik</option>
+      </select>
+    </label>
+    <label>Yazı tipi
+      <select id="font">
+        <option value="'Segoe UI', Calibri, system-ui, sans-serif">Segoe UI</option>
+        <option value="Calibri, 'Segoe UI', sans-serif">Calibri</option>
+        <option value="Cambria, Georgia, serif">Cambria</option>
+        <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+        <option value="'Times New Roman', Times, serif">Times New Roman</option>
+        <option value="Arial, Helvetica, sans-serif">Arial</option>
+        <option value="Verdana, Geneva, sans-serif">Verdana</option>
+        <option value="'Courier New', monospace">Courier New</option>
+      </select>
+    </label>
+    <label>Yazı boyutu <span class="val" id="sizeVal">11 pt</span>
+      <input type="range" id="size" min="8" max="18" step="0.5" value="11">
+    </label>
+    <label>Satır aralığı <span class="val" id="lhVal">1.65</span>
+      <input type="range" id="lh" min="1.1" max="2.2" step="0.05" value="1.65">
+    </label>
+    <label>Paragraf boşluğu <span class="val" id="paraVal">0.85em</span>
+      <input type="range" id="para" min="0.2" max="1.6" step="0.05" value="0.85">
+    </label>
+    <label>Önizleme genişliği <span class="val" id="widthVal">820px</span>
+      <input type="range" id="width" min="500" max="1100" step="20" value="820">
+    </label>
+    <label class="row"><input type="checkbox" id="hrule" checked> Başlıkların altına çizgi</label>
+    <label>Vurgu / bağlantı rengi <input type="color" id="accent" value="#2563eb"></label>
+    <label>Metin rengi <input type="color" id="textColor" value="#1f2328"></label>
+    <label>Dışa aktarma başlığı (opsiyonel)
+      <input type="text" id="title" placeholder="Örn: Sohbet Notları — 02.12.2026">
+    </label>
+    <div class="settings-actions">
+      <button class="btn ghost small" id="resetSettings">Varsayılana dön</button>
+    </div>
+  </div>
+</aside>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   1) YARDIMCILAR
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const escapeHtml = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const escapeAttr = s => String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+function toast(msg, type){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'show' + (type === 'warn' ? ' warn' : '');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => t.className = '', 2600);
+}
+
+/* =========================================================
+   2) MİNİ MARKDOWN PARSER
+   ========================================================= */
+let rawBlocks = [];
+
+function inline(text){
+  const codes = [];
+  let s = String(text);
+  s = s.replace(/`([^`]+)`/g, (m,c) => { codes.push(c); return `\u0000IC${codes.length-1}\u0000`; });
+  s = escapeHtml(s);
+  s = s.replace(/!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"([^"]*)")?\s*\)/g,
+      (m,alt,src,title) => `<img src="${escapeAttr(src)}" alt="${escapeAttr(alt)}"${title?` title="${escapeAttr(title)}"`:''}>`);
+  s = s.replace(/\[([^\]]+)\]\(\s*([^)\s]+)(?:\s+"([^"]*)")?\s*\)/g,
+      (m,txt,href,title) => `<a href="${escapeAttr(href)}"${title?` title="${escapeAttr(title)}"`:''}>${txt}</a>`);
+  s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (m,p,url) => `${p}<a href="${escapeAttr(url)}">${url}</a>`);
+  s = s.replace(/\*\*\*([^*]+)\*\*\*/g,'<strong><em>$1</em></strong>');
+  s = s.replace(/___([^_]+)___/g,'<strong><em>$1</em></strong>');
+  s = s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  s = s.replace(/__([^_]+)__/g,'<strong>$1</strong>');
+  s = s.replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<em>$2</em>');
+  s = s.replace(/(^|[^_\w])_([^_\n]+)_/g,'$1<em>$2</em>');
+  s = s.replace(/~~([^~]+)~~/g,'<del>$1</del>');
+  s = s.replace(/\n/g,'<br>');
+  s = s.replace(/\u0000IC(\d+)\u0000/g, (m,n) => `<code>${escapeHtml(codes[+n])}</code>`);
+  return s;
+}
+
+const isSepLine = l => /^[\s|:-]+$/.test(l) && l.includes('-') && l.includes('|');
+
+function parseTable(lines, i){
+  const splitRow = l => l.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c => c.trim());
+  const headers = splitRow(lines[i]);
+  const aligns = splitRow(lines[i+1]).map(c => {
+    if (/^:-+:$/.test(c)) return 'center';
+    if (/^-+:$/.test(c)) return 'right';
+    if (/^:-+$/.test(c)) return 'left';
+    return '';
+  });
+  let j = i + 2; const rows = [];
+  while (j < lines.length && lines[j].includes('|') && lines[j].trim()){ rows.push(splitRow(lines[j])); j++; }
+  const al = k => aligns[k] ? ` style="text-align:${aligns[k]}"` : '';
+  let html = '<table><thead><tr>' + headers.map((h,k)=>`<th${al(k)}>${inline(h)}</th>`).join('') + '</tr></thead><tbody>';
+  rows.forEach(r => { html += '<tr>' + headers.map((_,k)=>`<td${al(k)}>${inline(r[k]||'')}</td>`).join('') + '</tr>'; });
+  return { html: html + '</tbody></table>', next: j };
+}
+
+function parseList(lines, start){
+  const first = lines[start].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+  const baseIndent = first[1].length;
+  const ordered = /^\d/.test(first[2]);
+  const startNum = ordered ? parseInt(first[2],10) : 1;
+  let html = ordered ? `<ol${startNum!==1?` start="${startNum}"`:''}>` : '<ul>';
+  let i = start;
+
+  while (i < lines.length){
+    const m = lines[i].match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+    if (!m) break;
+    const indent = m[1].length;
+    if (indent < baseIndent) break;
+    if (indent > baseIndent){
+      const nested = parseList(lines, i);
+      html = html.replace(/<\/li>$/, nested.html + '</li>');
+      i = nested.next; continue;
+    }
+    let content = m[3], task = '';
+    const tm = content.match(/^\[([ xX])\]\s+(.*)$/);
+    if (tm){ task = `<input type="checkbox" disabled${tm[1].toLowerCase()==='x'?' checked':''}> `; content = tm[2]; }
+    i++;
+    const cont = [];
+    while (i < lines.length){
+      const l = lines[i];
+      const mm = l.match(/^(\s*)([-*+]|\d+[.)])\s+/);
+      if (mm && mm[1].length <= baseIndent) break;
+      if (mm && mm[1].length > baseIndent) break;
+      if (!l.trim()){
+        const nxt = lines[i+1];
+        if (nxt && /^\s{2,}\S/.test(nxt) && !/^\s*([-*+]|\d+[.)])\s+/.test(nxt)){ cont.push(''); i++; continue; }
+        break;
+      }
+      cont.push(l.replace(/^\s+/,''));
+      i++;
+    }
+    const bodySrc = cont.join('\n').trim();
+    let inner = inline(content);
+    if (bodySrc){
+      if (bodySrc.includes('\n\n')) inner += parseBlocks(bodySrc.split('\n'));
+      else inner += '<br>' + inline(bodySrc);
+    }
+    html += `<li${task?' class="task"':''}>${task}${inner}</li>`;
+  }
+  html += ordered ? '</ol>' : '</ul>';
+  return { html, next: i };
+}
+
+function parseBlocks(lines){
+  let out = '', i = 0;
+  while (i < lines.length){
+    const line = lines[i];
+    if (!line.trim()){ i++; continue; }
+
+    const rb = line.match(/^\u0000RB(\d+)\u0000$/);
+    if (rb){ out += rawBlocks[+rb[1]]; i++; continue; }
+
+    const h = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/);
+    if (h){ const n = h[1].length; out += `<h${n}>${inline(h[2])}</h${n}>`; i++; continue; }
+
+    if (/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(line)){ out += '<hr>'; i++; continue; }
+
+    if (/^ {0,3}>/.test(line)){
+      const buf = [];
+      while (i < lines.length){
+        if (/^ {0,3}>/.test(lines[i])){ buf.push(lines[i].replace(/^ {0,3}> ?/,'')); i++; continue; }
+        if (lines[i].trim() && buf.length){ buf.push(lines[i]); i++; continue; }
+        break;
+      }
+      out += `<blockquote>${parseBlocks(buf)}</blockquote>`;
+      continue;
+    }
+
+    if (line.includes('|') && i+1 < lines.length && isSepLine(lines[i+1])){
+      const t = parseTable(lines, i); out += t.html; i = t.next; continue;
+    }
+
+    if (/^\s*([-*+]|\d+[.)])\s+/.test(line)){
+      const r = parseList(lines, i); out += r.html; i = r.next; continue;
+    }
+
+    const buf = [];
+    while (i < lines.length){
+      const l = lines[i];
+      if (!l.trim()) break;
+      if (/^\u0000RB\d+\u0000$/.test(l)) break;
+      if (/^#{1,6}\s/.test(l)) break;
+      if (/^ {0,3}>/.test(l)) break;
+      if (/^\s*([-*+]|\d+[.)])\s+/.test(l)) break;
+      if (/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(l)) break;
+      if (l.includes('|') && i+1 < lines.length && isSepLine(lines[i+1])) break;
+      buf.push(l); i++;
+    }
+    if (buf.length) out += `<p>${inline(buf.join('\n'))}</p>`;
+    else i++;
+  }
+  return out;
+}
+
+function renderMarkdown(src){
+  rawBlocks = [];
+  let text = String(src || '').replace(/\r\n?/g,'\n');
+  text = text.replace(/^```([^\n`]*)\n([\s\S]*?)^```[ \t]*$/gm, (m,lang,code) => {
+    const html = `<pre><code${lang.trim()?` class="language-${escapeAttr(lang.trim())}"`:''}>${escapeHtml(code.replace(/\n$/,''))}</code></pre>`;
+    rawBlocks.push(html);
+    return `\u0000RB${rawBlocks.length-1}\u0000`;
+  });
+  text = text.replace(/^~~~([^\n~]*)\n([\s\S]*?)^~~~[ \t]*$/gm, (m,lang,code) => {
+    const html = `<pre><code${lang.trim()?` class="language-${escapeAttr(lang.trim())}"`:''}>${escapeHtml(code.replace(/\n$/,''))}</code></pre>`;
+    rawBlocks.push(html);
+    return `\u0000RB${rawBlocks.length-1}\u0000`;
+  });
+  return parseBlocks(text.split('\n'));
+}
+
+/* =========================================================
+   3) HTML → MARKDOWN (yapıştırılan zengin metni çevirir)
+   ========================================================= */
+function htmlToMarkdown(html){
+  try{
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return nodeToMd(doc.body).replace(/\n{3,}/g,'\n\n').replace(/[ \t]+\n/g,'\n').trim();
+  }catch(e){ return ''; }
+}
+
+function nodeToMd(node){
+  if (node.nodeType === 3) return node.nodeValue.replace(/\s+/g,' ');
+  if (node.nodeType !== 1) return '';
+  const el = node;
+  const tag = el.tagName.toLowerCase();
+  const kids = () => Array.from(el.childNodes).map(nodeToMd).join('');
+
+  switch(tag){
+    case 'h1': case 'h2': case 'h3': case 'h4': case 'h5': case 'h6':
+      return `\n\n${'#'.repeat(+tag[1])} ${kids().trim().replace(/\s+/g,' ')}\n\n`;
+    case 'p': return `\n\n${kids().trim()}\n\n`;
+    case 'br': return '  \n';
+    case 'hr': return '\n\n---\n\n';
+    case 'strong': case 'b': return `**${kids().trim()}**`;
+    case 'em': case 'i': return `*${kids().trim()}*`;
+    case 'del': case 's': case 'strike': return `~~${kids().trim()}~~`;
+    case 'code':
+      if (el.parentElement && el.parentElement.tagName.toLowerCase() === 'pre') return el.textContent;
+      return '`' + el.textContent + '`';
+    case 'pre': {
+      const codeEl = el.querySelector('code');
+      const cls = (codeEl ? codeEl.className : el.className) || '';
+      const mm = /language-([\w+#-]+)/.exec(cls);
+      const lang = mm ? mm[1] : '';
+      const txt = (codeEl ? codeEl.textContent : el.textContent).replace(/\n$/,'');
+      return `\n\n\`\`\`${lang}\n${txt}\n\`\`\`\n\n`;
+    }
+    case 'a': {
+      const href = el.getAttribute('href') || '';
+      const txt = kids().trim() || href;
+      return href ? `[${txt}](${href})` : txt;
+    }
+    case 'img': {
+      const src = el.getAttribute('src') || '';
+      const alt = el.getAttribute('alt') || '';
+      return src ? `![${alt}](${src})` : '';
+    }
+    case 'blockquote': {
+      const inner = kids().trim();
+      return '\n\n' + inner.split('\n').map(l => '> ' + l).join('\n') + '\n\n';
+    }
+    case 'ul': case 'ol': {
+      const items = Array.from(el.children).filter(c => c.tagName.toLowerCase() === 'li');
+      const ordered = tag === 'ol';
+      const lines = items.map((li, idx) => {
+        const marker = ordered ? `${idx+1}. ` : '- ';
+        const inner = nodeToMd(li).trim().replace(/\n/g,'\n  ');
+        return marker + inner;
+      });
+      return '\n\n' + lines.join('\n') + '\n\n';
+    }
+    case 'li': return kids();
+    case 'table': {
+      const rows = Array.from(el.querySelectorAll('tr'));
+      if (!rows.length) return '';
+      const cells = rows.map(r => Array.from(r.children).map(c => nodeToMd(c).trim().replace(/\|/g,'\\|').replace(/\n/g,' ')));
+      const head = cells[0];
+      const lines = ['| ' + head.join(' | ') + ' |', '| ' + head.map(()=>'---').join(' | ') + ' |',
+                     ...cells.slice(1).map(r => '| ' + head.map((_,k)=>r[k]||'').join(' | ') + ' |')];
+      return '\n\n' + lines.join('\n') + '\n\n';
+    }
+    case 'div': case 'section': case 'article': case 'main': case 'body': case 'figure':
+      return '\n\n' + kids().trim() + '\n\n';
+    case 'span': case 'font': case 'small': case 'u': return kids();
+    case 'sup': return '^' + kids();
+    case 'sub': return '~' + kids() + '~';
+    default: return kids();
+  }
+}
+
+/* Düz metni Markdown'a normalize eder (• → - , akıllı tırnaklar vb.) */
+function normalizePlain(t){
+  if (/^#{1,6}\s|\*\*|^[-*+] |^\d+[.)] |```/m.test(t)) return t;
+  return t
+    .replace(/^\s*[•·▪◦●]\s+/gm,'- ')
+    .replace(/[\u2018\u2019]/g,"'")
+    .replace(/[\u201C\u201D]/g,'"')
+    .replace(/[\u2013\u2014]/g,'-')
+    .replace(/\u2026/g,'...')
+    .replace(/\u00A0/g,' ');
+}
+
+/* =========================================================
+   4) AYARLAR + CSS ÜRETİMİ
+   ========================================================= */
+const MONO = "'Cascadia Code', Consolas, 'Courier New', monospace";
+
+const PRESETS = {
+  modern:  { font:"'Segoe UI', Calibri, system-ui, sans-serif", size:11, lh:1.65, paraSpace:.85, width:820,
+             accent:'#2563eb', textColor:'#1f2328', headColor:'#0f172a', borderColor:'#e5e7eb',
+             mutedColor:'#6b7280', quoteColor:'#4b5563', quoteBg:'#f8fafc', codeBg:'#f6f8fa', thBg:'#f3f4f6', headingRule:true },
+  classic: { font:"Georgia, 'Times New Roman', serif", size:11.5, lh:1.72, paraSpace:.9, width:760,
+             accent:'#1f4e79', textColor:'#1a1a1a', headColor:'#111111', borderColor:'#d8d8d8',
+             mutedColor:'#666666', quoteColor:'#444444', quoteBg:'#fafafa', codeBg:'#f4f4f4', thBg:'#efefef', headingRule:true },
+  compact: { font:"'Segoe UI', system-ui, sans-serif", size:10, lh:1.4, paraSpace:.45, width:940,
+             accent:'#0ea5e9', textColor:'#1f2328', headColor:'#111827', borderColor:'#e8eaed',
+             mutedColor:'#6b7280', quoteColor:'#4b5563', quoteBg:'#f7f9fb', codeBg:'#f5f7f9', thBg:'#f1f3f5', headingRule:false },
+  academic:{ font:"Cambria, Georgia, serif", size:12, lh:1.8, paraSpace:.6, width:720,
+             accent:'#7c2d12', textColor:'#1c1917', headColor:'#1c1917', borderColor:'#e7e5e4',
+             mutedColor:'#78716c', quoteColor:'#57534e', quoteBg:'#fafaf9', codeBg:'#f5f5f4', thBg:'#f5f5f4', headingRule:false }
+};
+
+let settings = {
+  preset:'modern', monoFont:MONO, title:'',
+  ...PRESETS.modern
+};
+
+const SCREEN_MAP = {
+  font:'var(--md-font)', size:'var(--md-size)', lh:'var(--md-lh)', text:'var(--md-text)',
+  head:'var(--md-head)', border:'var(--md-border)', accent:'var(--md-accent)', muted:'var(--md-muted)',
+  quote:'var(--md-quote)', quoteBg:'var(--md-quoteBg)', codeBg:'var(--md-codeBg)', mono:'var(--md-mono)',
+  thBg:'var(--md-thBg)', para:'var(--md-para)', hrule:'var(--md-hrule)', width:'var(--md-width)'
+};
+
+function literalVars(){
+  const s = settings;
+  return {
+    font:s.font, size:s.size+'pt', lh:String(s.lh), text:s.textColor, head:s.headColor,
+    border:s.borderColor, accent:s.accent, muted:s.mutedColor, quote:s.quoteColor,
+    quoteBg:s.quoteBg, codeBg:s.codeBg, mono:s.monoFont, thBg:s.thBg,
+    para:s.paraSpace+'em', hrule:s.headingRule ? `1px solid ${s.borderColor}` : 'none',
+    width:'100%'
+  };
+}
+
+function mdCss(v){
+  return `
+.md-body{font-family:${v('font')};font-size:${v('size')};line-height:${v('lh')};color:${v('text')};max-width:${v('width')};background:#fff}
+.md-body>*:first-child{margin-top:0!important}
+.md-body>*:last-child{margin-bottom:0!important}
+.md-body p{margin:0 0 ${v('para')} 0}
+.md-body h1,.md-body h2,.md-body h3,.md-body h4,.md-body h5,.md-body h6{font-weight:650;line-height:1.25;margin:1.35em 0 .55em;color:${v('head')}}
+.md-body h1{font-size:1.9em;border-bottom:${v('hrule')};padding-bottom:.25em}
+.md-body h2{font-size:1.45em;border-bottom:${v('hrule')};padding-bottom:.18em}
+.md-body h3{font-size:1.2em}
+.md-body h4{font-size:1.06em}
+.md-body h5{font-size:1em}
+.md-body h6{font-size:.94em;color:${v('muted')}}
+.md-body a{color:${v('accent')};text-decoration:underline}
+.md-body strong{font-weight:700}
+.md-body em{font-style:italic}
+.md-body del{color:${v('muted')}}
+.md-body ul,.md-body ol{margin:0 0 ${v('para')} 0;padding-left:1.7em}
+.md-body li{margin:.22em 0}
+.md-body li>ul,.md-body li>ol{margin:.22em 0 0}
+.md-body li.task{list-style:none;margin-left:-1.35em}
+.md-body li.task input{margin-right:.45em}
+.md-body blockquote{margin:0 0 ${v('para')} 0;padding:.35em .9em;border-left:3px solid ${v('accent')};background:${v('quoteBg')};color:${v('quote')}}
+.md-body blockquote>*:last-child{margin-bottom:0}
+.md-body code{font-family:${v('mono')};font-size:.9em;background:${v('codeBg')};padding:.12em .35em;border-radius:4px}
+.md-body pre{background:${v('codeBg')};border:1px solid ${v('border')};border-radius:6px;padding:.8em 1em;margin:0 0 ${v('para')} 0;overflow-x:auto}
+.md-body pre code{background:transparent;padding:0;font-size:.88em;white-space:pre}
+.md-body table{border-collapse:collapse;width:100%;margin:0 0 ${v('para')} 0;font-size:.95em}
+.md-body th,.md-body td{border:1px solid ${v('border')};padding:.4em .7em;text-align:left;vertical-align:top}
+.md-body th{background:${v('thBg')};font-weight:650}
+.md-body hr{border:0;border-top:1px solid ${v('border')};margin:1.6em 0}
+.md-body img{max-width:100%;height:auto}
+`;
+}
+
+function applyScreenVars(){
+  const L = literalVars();
+  L.width = settings.width + 'px';
+  const root = document.documentElement.style;
+  for (const k in L) root.setProperty('--md-' + k, L[k]);
+  let st = $('mdStyle');
+  if (!st){ st = document.createElement('style'); st.id = 'mdStyle'; document.head.appendChild(st); }
+  st.textContent = mdCss(k => SCREEN_MAP[k]);
+}
+
+/* =========================================================
+   5) RENDER + EDITOR
+   ========================================================= */
+const mdEl = $('md');
+
+function render(){
+  $('preview').innerHTML = renderMarkdown(mdEl.value);
+  const words = (mdEl.value.trim().match(/\S+/g) || []).length;
+  const chars = mdEl.value.length;
+  $('stat').textContent = `${words} kelime · ${chars} karakter`;
+  save();
+}
+
+let renderTimer;
+mdEl.addEventListener('input', () => {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(render, 120);
+});
+
+function insertAtCursor(el, text){
+  const start = el.selectionStart, end = el.selectionEnd;
+  const before = el.value.slice(0, start);
+  const after = el.value.slice(end);
+  const needsNL = before && !before.endsWith('\n') ? '\n\n' : '';
+  const ins = needsNL + text.trim() + '\n';
+  el.value = before + ins + after;
+  el.selectionStart = el.selectionEnd = (before + ins).length;
+  el.focus();
+  render();
+}
+
+/* --- Yapıştırma: HTML varsa Markdown'a çevir --- */
+mdEl.addEventListener('paste', e => {
+  const cd = e.clipboardData;
+  if (!cd) return;
+  const html = cd.getData('text/html');
+  const text = cd.getData('text/plain');
+
+  if (html && html.trim()){
+    const md = htmlToMarkdown(html);
+    if (md.trim()){
+      e.preventDefault();
+      insertAtCursor(mdEl, md);
+      toast('Zengin metin → Markdown dönüştürüldü');
+      return;
+    }
+  }
+  if (text){
+    const norm = normalizePlain(text);
+    if (norm !== text){
+      e.preventDefault();
+      insertAtCursor(mdEl, norm);
+      toast('Metin Markdown biçimine normalize edildi');
+    }
+  }
+});
+
+/* --- Butonla panodan yapıştır --- */
+async function pasteFromClipboard(){
+  if (!navigator.clipboard || !navigator.clipboard.read){
+    toast('Tarayıcı pano okumaya izin vermiyor — Ctrl+V kullanın','warn');
+    mdEl.focus(); return;
+  }
+  try{
+    const items = await navigator.clipboard.read();
+    for (const item of items){
+      if (item.types.includes('text/html')){
+        const html = await (await item.getType('text/html')).text();
+        const md = htmlToMarkdown(html);
+        if (md.trim()){ insertAtCursor(mdEl, md); toast('Panodaki HTML → Markdown'); return; }
+      }
+    }
+    for (const item of items){
+      if (item.types.includes('text/plain')){
+        const text = await (await item.getType('text/plain')).text();
+        insertAtCursor(mdEl, normalizePlain(text));
+        toast('Panodaki metin eklendi'); return;
+      }
+    }
+    toast('Panoda metin bulunamadı','warn');
+  }catch(err){
+    toast('Pano okunamadı — Ctrl+V kullanın','warn');
+    mdEl.focus();
+  }
+}
+
+/* =========================================================
+   6) DIŞA AKTARMA
+   ========================================================= */
+function contentHtml(){
+  const body = renderMarkdown(mdEl.value);
+  const title = settings.title.trim() ? `<h1>${escapeHtml(settings.title.trim())}</h1>` : '';
+  return title + body;
+}
+
+function buildExportHtml(forWord){
+  const L = literalVars();
+  const css = mdCss(k => L[k]);
+  const page = forWord
+    ? `@page{size:A4;margin:2cm}body{margin:0;padding:0;background:#fff}`
+    : `body{margin:0;padding:28px 18px;background:#eef0f4}.md-body{margin:0 auto;padding:34px 40px;box-shadow:0 1px 3px rgba(0,0,0,.12)}`;
+  const title = settings.title.trim() || 'Belge';
+  return `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+<style>${page}${css}</style></head>
+<body><div class="md-body">${contentHtml()}</div></body></html>`;
+}
+
+function download(filename, content, mime){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+function safeName(){
+  const t = (settings.title || 'not').trim().replace(/[\\/:*?"<>|]+/g,'-').slice(0,60);
+  return t || 'not';
+}
+
+async function copyRich(){
+  const html = buildExportHtml(true);
+  try{
+    if (navigator.clipboard && window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], {type:'text/html'}),
+        'text/plain': new Blob([mdEl.value], {type:'text/plain'})
+      })]);
+      toast('Zengin metin panoda — Word / WPS / Notion\'a yapıştır');
+      return;
+    }
+    throw new Error('no clipboard api');
+  }catch(e){
+    const div = document.createElement('div');
+    div.contentEditable = 'true';
+    div.innerHTML = `<div class="md-body">${contentHtml()}</div>`;
+    div.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(div);
+    const range = document.createRange(); range.selectNodeContents(div);
+    const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+    let ok = false;
+    try{ ok = document.execCommand('copy'); }catch(_){}
+    sel.removeAllRanges(); div.remove();
+    toast(ok ? 'Zengin metin kopyalandı' : 'Kopyalanamadı', ok ? '' : 'warn');
+  }
+}
+
+function printDoc(){
+  const w = window.open('', '_blank');
+  if (!w){ toast('Pop-up engellendi','warn'); return; }
+  w.document.open(); w.document.write(buildExportHtml(true)); w.document.close();
+  w.focus();
+  setTimeout(() => w.print(), 350);
+}
+
+/* =========================================================
+   7) ARAYÜZ BAĞLANTILARI
+   ========================================================= */
+$('btnPaste').onclick = pasteFromClipboard;
+$('btnCopyRich').onclick = copyRich;
+$('btnDoc').onclick = () => download(safeName()+'.doc', buildExportHtml(true), 'application/msword');
+$('btnHtml').onclick = () => download(safeName()+'.html', buildExportHtml(false), 'text/html;charset=utf-8');
+$('btnMd').onclick = () => download(safeName()+'.md', mdEl.value, 'text/markdown;charset=utf-8');
+$('btnPrint').onclick = printDoc;
+$('btnClear').onclick = () => { if (confirm('İçerik silinsin mi?')){ mdEl.value = ''; render(); } };
+$('btnSample').onclick = () => {
+  mdEl.value = `# Sohbet Notları
+
+> Yapay zekadan kopyaladığım **zengin metin**, yapıştırınca otomatik olarak **Markdown**'a dönüşüyor.
+
+## Yapılanlar
+- [x] StackEdit benzeri editör
+- [x] HTML → Markdown dönüşümü
+- [ ] Kendi not şablonlarım
+
+## Kod Örneği
+\`\`\`python
+def merhaba(ad):
+    return f"Merhaba {ad}!"
+\`\`\`
+
+| Özellik | Durum |
+|---|---|
+| Ağaç yapısı | ❌ |
+| Markdown | ✅ |
+| RTF çıktı | ✅ |
+
+---
+
+*Son güncelleme: bugün*`;
+  render();
+  toast('Örnek yüklendi');
+};
+
+$('btnSettings').onclick = () => $('settings').classList.add('open');
+$('closeSettings').onclick = () => $('settings').classList.remove('open');
+
+/* --- Ayar kontrolleri --- */
+function syncUI(){
+  $('preset').value = settings.preset;
+  $('font').value = settings.font;
+  $('size').value = settings.size;        $('sizeVal').textContent = settings.size + ' pt';
+  $('lh').value = settings.lh;            $('lhVal').textContent = settings.lh.toFixed(2);
+  $('para').value = settings.paraSpace;   $('paraVal').textContent = settings.paraSpace.toFixed(2) + 'em';
+  $('width').value = settings.width;      $('widthVal').textContent = settings.width + 'px';
+  $('hrule').checked = settings.headingRule;
+  $('accent').value = settings.accent;
+  $('textColor').value = settings.textColor;
+  $('title').value = settings.title;
+  applyScreenVars();
+  render();
+}
+
+$('preset').onchange = e => {
+  const p = PRESETS[e.target.value];
+  settings = { ...settings, ...p, preset:e.target.value };
+  syncUI(); save();
+};
+$('font').onchange    = e => { settings.font = e.target.value; syncUI(); };
+$('size').oninput     = e => { settings.size = +e.target.value; syncUI(); };
+$('lh').oninput       = e => { settings.lh = +e.target.value; syncUI(); };
+$('para').oninput     = e => { settings.paraSpace = +e.target.value; syncUI(); };
+$('width').oninput    = e => { settings.width = +e.target.value; syncUI(); };
+$('hrule').onchange   = e => { settings.headingRule = e.target.checked; syncUI(); };
+$('accent').oninput   = e => { settings.accent = e.target.value; syncUI(); };
+$('textColor').oninput= e => { settings.textColor = e.target.value; syncUI(); };
+$('title').oninput    = e => { settings.title = e.target.value; save(); };
+$('resetSettings').onclick = () => {
+  settings = { preset:'modern', monoFont:MONO, title:'', ...PRESETS.modern };
+  syncUI(); save(); toast('Ayarlar sıfırlandı');
+};
+
+/* --- Kalıcılık --- */
+function save(){
+  try{
+    localStorage.setItem('mdstudio:content', mdEl.value);
+    localStorage.setItem('mdstudio:settings', JSON.stringify(settings));
+  }catch(_){}
+}
+function load(){
+  try{
+    const c = localStorage.getItem('mdstudio:content');
+    if (c) mdEl.value = c;
+    const s = localStorage.getItem('mdstudio:settings');
+    if (s) settings = { ...settings, ...JSON.parse(s) };
+  }catch(_){}
+}
+
+/* --- Kısayollar --- */
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'c'){ e.preventDefault(); copyRich(); }
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p'){ e.preventDefault(); printDoc(); }
+});
+
+/* --- Başlat --- */
+load();
+syncUI();
+mdEl.focus();
+</script>
+</body>
+</html>
